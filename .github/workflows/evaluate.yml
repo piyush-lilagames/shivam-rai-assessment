@@ -1,0 +1,37 @@
+name: Evaluate Submission
+
+on:
+  pull_request_target:
+    branches: [main]
+    types: [opened, synchronize, reopened]
+
+jobs:
+  test:
+    name: Run test suite
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout candidate code
+        uses: actions/checkout@v4
+        with:
+          ref: ${{ github.event.pull_request.head.sha }}
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Install dependencies
+        run: pip install pytest
+
+      - name: Decrypt test suite
+        env:
+          TEST_ENCRYPTION_KEY: ${{ secrets.TEST_ENCRYPTION_KEY }}
+        run: bash scripts/decrypt_tests.sh
+
+      - name: Run tests
+        run: pytest tests/test_solution.py -v --tb=short
+
+      - name: Clean up
+        if: always()
+        run: rm -f tests/test_solution.py
